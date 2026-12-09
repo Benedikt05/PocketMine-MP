@@ -23,30 +23,35 @@ declare(strict_types=1);
 
 namespace pocketmine\network\mcpe\nethernet;
 
-use pocketmine\nethernet\discovery\LanSignaling;
-use pocketmine\nethernet\discovery\MutableServerDataProvider;
-use pocketmine\nethernet\discovery\ServerData;
+use pmmp\webrtc\IceServer;
 use pocketmine\nethernet\identity\AssertionIdentityVerifier;
 use pocketmine\nethernet\identity\SelfSignedIdentityProvider;
 use pocketmine\nethernet\identity\ServerIdentity;
-use pocketmine\nethernet\negotiation\ConfiguredPeerConnectionFactory;
+use pocketmine\nethernet\info\MutableServerInfoProvider;
+use pocketmine\nethernet\info\ServerInfoCodec;
 use pocketmine\nethernet\NetherNetException;
-use pocketmine\nethernet\NetherNetServer;
-use pocketmine\nethernet\ServerConfiguration;
+use pocketmine\nethernet\server\NetherNetServer;
+use pocketmine\nethernet\server\ServerConfiguration;
+use pocketmine\nethernet\server\ServerState;
 use pocketmine\nethernet\signaling\http\HttpSignaling;
-use pocketmine\nethernet\signaling\http\MutableServerStatusProvider;
 use pocketmine\nethernet\signaling\http\ReverseProxy;
+use pocketmine\nethernet\signaling\http\TlsConfiguration;
+use pocketmine\nethernet\signaling\lan\LanSignaling;
 use pocketmine\nethernet\signaling\SignalingException;
+use pocketmine\nethernet\transport\webrtc\WebRtcTransportFactory;
+use pocketmine\nethernet\utils\InternetAddress;
 use pocketmine\network\NetworkInterfaceStartException;
 use pocketmine\snooze\SleeperNotifier;
 use pocketmine\thread\Thread;
 use pocketmine\utils\BinaryStream;
 use pocketmine\utils\Utils;
 use function array_values;
+use function count;
 use function get_debug_type;
 use function is_array;
 use function is_string;
 use function microtime;
+use function str_contains;
 use function time_sleep_until;
 use const PTHREADS_INHERIT_NONE;
 
@@ -141,23 +146,18 @@ final class NetherNetThread extends Thread{
 			}
 			$networks[] = $entry;
 		}
-		self::createReverseProxy($networks);
+		//validate the networks before the thread starts, so that a bad entry fails early
+		if(count($networks) > 0){
+			/** @phpstan-var non-empty-list<string> $networks */
+			new ReverseProxy(ReverseProxy::HEADER_FORWARDED_FOR, $networks);
+		}
+
 		$result = new \Threaded();
 		foreach($networks as $network){
 			$result[] = $network;
 		}
 
 		return $result;
-	}
-
-	/**
-	 * @param string[] $networks
-	 */
-	private static function createReverseProxy(array $networks) : ReverseProxy{
-		return new ReverseProxy(
-			[ReverseProxy::HEADER_FORWARDED_FOR, ReverseProxy::HEADER_REAL_IP, ReverseProxy::HEADER_CF_CONNECTING_IP],
-			$networks
-		);
 	}
 
 	public function setConsumedBytes(int $bytes) : void{
@@ -185,16 +185,15 @@ final class NetherNetThread extends Thread{
 			$in = new NetherNetChannel($this->mainToThread);
 			$out = new NetherNetChannel($this->threadToMain, $this->sleeperNotifier);
 			$listener = new NetherNetSessionListener($out);
-			$advert = new MutableServerDataProvider(new ServerData(serverName: "", levelName: ""));
-			$status = new MutableServerStatusProvider();
+			$serverInfo = new MutableServerInfoProvider();
 
 			try{
-				$server = $this->createServer($listener, $advert, $status, true);
+				$server = $this->createServer($listener, $serverInfo);
 				$server->start();
-			}catch(SignalingException $e){
-				$this->logger->warning("LAN discovery could not start (" . $e->getMessage() . "); continuing without it");
-				$server = $this->createServer($listener, $advert, $status, false);
-				$server->start();
+			}catch(SignalingException|NetherNetException|\InvalidArgumentException $e){
+				$this->markFailed($e->getMessage());
+
+				return;
 			}
 			$this->markReady();
 
@@ -203,29 +202,21 @@ final class NetherNetThread extends Thread{
 					$start = microtime(true);
 					$listener->setConsumedBytes($this->consumedBytes);
 					$server->tick();
-					$this->handleInbound($in, $server, $listener, $advert, $status);
-					$listener->updateBandwidthStats();
-					if(++$this->ticks % self::TPS === 0){
-						$listener->flushBandwidthStats();
-					}
+					$this->handleInbound($in, $server, $serverInfo);
 					self::sleepUntilNextTick($start);
 				}
-				$this->handleInbound($in, $server, $listener, $advert, $status);
+				$this->handleInbound($in, $server, $serverInfo);
 
+				$server->initiateShutdown();
 				$deadline = microtime(true) + self::SHUTDOWN_DRAIN_TIMEOUT;
-				while($server->getSessionManager()->count() > 0 && microtime(true) < $deadline){
+				while($server->getState() !== ServerState::STOPPED && microtime(true) < $deadline){
 					$start = microtime(true);
-					$listener->setConsumedBytes($this->consumedBytes);
 					$server->tick();
 					self::sleepUntilNextTick($start);
 				}
 			}finally{
-				$listener->updateBandwidthStats();
-				$listener->flushBandwidthStats();
 				$server->shutdown();
 			}
-		}catch(NetherNetException|\InvalidArgumentException $e){
-			$this->markFailed($e->getMessage());
 		}catch(\Throwable $e){
 			$this->markFailed($e->getMessage());
 			$this->logger->logException($e);
@@ -234,82 +225,69 @@ final class NetherNetThread extends Thread{
 
 	/**
 	 * @throws NetherNetException
+	 * @throws \InvalidArgumentException
 	 */
-	private function createServer(
-		NetherNetSessionListener $listener,
-		MutableServerDataProvider $advert,
-		MutableServerStatusProvider $status,
-		bool $enableLan
-	) : NetherNetServer{
+	private function createServer(NetherNetSessionListener $listener, MutableServerInfoProvider $serverInfo) : NetherNetServer{
 		$iceServers = [];
 		foreach($this->iceConfig->getServers() as $iceServer){
 			$iceServers[] = $iceServer->isTurn()
-				? \pmmp\webrtc\IceServer::turn($iceServer->getHost(), $iceServer->getPort(), $iceServer->getUsername(), $iceServer->getPassword())
-				: \pmmp\webrtc\IceServer::stun($iceServer->getHost(), $iceServer->getPort());
+				? IceServer::turn($iceServer->getHost(), $iceServer->getPort(), $iceServer->getUsername(), $iceServer->getPassword())
+				: IceServer::stun($iceServer->getHost(), $iceServer->getPort());
 		}
+
 		$server = NetherNetServer::create(
 			new ServerConfiguration(
 				identityProvider: new SelfSignedIdentityProvider(ServerIdentity::fromPrivateKeyPem($this->identityPem)),
+				logger: $this->logger,
 				identityVerifier: new AssertionIdentityVerifier(allowAnonymous: $this->allowAnonymous),
-				peerConnectionFactory: new ConfiguredPeerConnectionFactory(
+				transportFactory: new WebRtcTransportFactory(
 					iceServers: $iceServers,
 					portRangeBegin: $this->iceConfig->getPortRangeBegin(),
 					portRangeEnd: $this->iceConfig->getPortRangeEnd(),
 					iceUdpMuxEnabled: $this->iceConfig->isUdpMux(),
 					mtu: $this->maxMtu
-				),
-				logger: $this->logger
+				)
 			),
 			$listener
 		);
 
-		$tlsContext = $this->tlsCertFile !== null && $this->tlsKeyFile !== null
-			? ["local_cert" => $this->tlsCertFile, "local_pk" => $this->tlsKeyFile]
+		$tls = $this->tlsCertFile !== null && $this->tlsKeyFile !== null
+			? new TlsConfiguration($this->tlsCertFile, $this->tlsKeyFile)
 			: null;
-		$reverseProxy = $this->reverseProxyNetworks !== null
-			? self::createReverseProxy(array_values((array) $this->reverseProxyNetworks))
-			: null;
-		$server->addSignaling(new HttpSignaling(
-			$server->getNegotiator(),
-			$this->ip,
-			$this->port,
-			$tlsContext,
-			$this->logger,
-			HttpSignaling::DEFAULT_MAX_CONNECTIONS,
-			$status,
-			$reverseProxy
-		));
-		if($enableLan){
-			$server->addSignaling(new LanSignaling(
-				$server->getNegotiator(),
-				$advert,
-				$this->networkId,
-				"0.0.0.0",
-				LanSignaling::DEFAULT_PORT,
-				$this->logger
-			));
+		$reverseProxy = null;
+		if($this->reverseProxyNetworks !== null){
+			/** @phpstan-var list<string> $networks */
+			$networks = array_values((array) $this->reverseProxyNetworks);
+			if(count($networks) > 0){
+				/** @phpstan-var non-empty-list<string> $networks */
+				$reverseProxy = new ReverseProxy(ReverseProxy::HEADER_FORWARDED_FOR, $networks);
+			}
 		}
+
+		$server->addSignaling(new HttpSignaling(
+			new InternetAddress($this->ip, $this->port, str_contains($this->ip, ":") ? 6 : 4),
+			tls: $tls,
+			infoProvider: $serverInfo,
+			reverseProxy: $reverseProxy
+		));
+		$server->addSignaling(new LanSignaling($serverInfo, $this->networkId), optional: true);
 
 		return $server;
 	}
 
-	private function handleInbound(
-		NetherNetChannel $in,
-		NetherNetServer $server,
-		NetherNetSessionListener $listener,
-		MutableServerDataProvider $advert,
-		MutableServerStatusProvider $status
-	) : void{
+	private function handleInbound(NetherNetChannel $in, NetherNetServer $server, MutableServerInfoProvider $serverInfo) : void{
 		while(($message = $in->read()) !== null){
 			$reader = new BinaryStream($message);
 			$type = $reader->getByte();
-			if($type === NetherNetIpc::M2T_SET_SERVER_DATA){
-				$pong = self::readRemaining($reader);
-				$data = ServerData::fromPongData($pong);
-				if($data !== null){
-					$advert->setServerData($data);
+			if($type === NetherNetIpc::M2T_SET_SERVER_INFO){
+				$encoded = self::readRemaining($reader);
+				if($encoded !== ""){
+					try{
+						$serverInfo->setServerInfo(ServerInfoCodec::decode($encoded));
+					}catch(\Throwable $e){
+						$this->logger->warning("Invalid NetherNet server info: " . $e->getMessage());
+					}
 				}
-				$status->setPongData($pong);
 				continue;
 			}
 
@@ -326,7 +304,7 @@ final class NetherNetThread extends Thread{
 
 			$sessionId = $reader->getUnsignedVarInt();
 			if($type === NetherNetIpc::M2T_CLOSE_SESSION){
-				$listener->close($sessionId);
+				$server->closeSession($sessionId);
 				continue;
 			}
 			if($type !== NetherNetIpc::M2T_SEND){
@@ -334,7 +312,7 @@ final class NetherNetThread extends Thread{
 			}
 
 			$reader->getUnsignedVarInt();
-			$listener->send($sessionId, self::readRemaining($reader));
+			$server->sendPacket($sessionId, self::readRemaining($reader));
 		}
 	}
 
@@ -368,7 +346,9 @@ final class NetherNetThread extends Thread{
 	}
 
 	public function getFailure() : ?string{
-		return $this->synchronized(fn() => $this->failure);
+		$failure = $this->synchronized(fn() => $this->failure);
+
+		return is_string($failure) ? $failure : null;
 	}
 
 	public function getThreadName() : string{

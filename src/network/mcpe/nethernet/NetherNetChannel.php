@@ -25,6 +25,7 @@ namespace pocketmine\network\mcpe\nethernet;
 
 use pocketmine\snooze\SleeperNotifier;
 use function count;
+use function is_string;
 use function strlen;
 
 final class NetherNetChannel{
@@ -38,9 +39,10 @@ final class NetherNetChannel{
 
 	public function read() : ?string{
 		$message = $this->buffer->shift();
-		if($message !== null){
-			$this->totalBytes += strlen($message);
+		if(!is_string($message)){
+			return null;
 		}
+		$this->totalBytes += strlen($message);
 
 		return $message;
 	}

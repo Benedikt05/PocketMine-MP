@@ -23,15 +23,19 @@ declare(strict_types=1);
 
 namespace pocketmine\network\mcpe\nethernet;
 
-use pocketmine\nethernet\crypto\CryptoException;
+use pocketmine\nethernet\identity\IdentityException;
 use pocketmine\nethernet\identity\ServerIdentity;
+use pocketmine\nethernet\info\GameType;
+use pocketmine\nethernet\info\ServerInfo;
+use pocketmine\nethernet\info\ServerInfoCodec;
+use pocketmine\nethernet\protocol\DisconnectReason;
 use pocketmine\network\AdvancedNetworkInterface;
 use pocketmine\network\mcpe\compression\ZlibCompressor;
 use pocketmine\network\mcpe\EntityEventBroadcaster;
 use pocketmine\network\mcpe\NetworkSession;
 use pocketmine\network\mcpe\PacketBroadcaster;
 use pocketmine\network\mcpe\protocol\PacketPool;
-use pocketmine\network\mcpe\ServerPongData;
+use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\network\Network;
 use pocketmine\network\NetworkInterfaceStartException;
 use pocketmine\network\PacketHandlingException;
@@ -167,7 +171,7 @@ final class NetherNetInterface implements AdvancedNetworkInterface{
 			}
 			try{
 				ServerIdentity::fromPrivateKeyPem($pem);
-			}catch(CryptoException $e){
+			}catch(IdentityException $e){
 				throw new NetworkInterfaceStartException("The NetherNet identity key at $path is invalid: " . $e->getMessage(), 0, $e);
 			}
 
@@ -176,7 +180,7 @@ final class NetherNetInterface implements AdvancedNetworkInterface{
 
 		try{
 			$pem = ServerIdentity::generate()->exportPrivateKeyPem();
-		}catch(CryptoException $e){
+		}catch(IdentityException $e){
 			throw new NetworkInterfaceStartException("Could not create a NetherNet identity: " . $e->getMessage(), 0, $e);
 		}
 
@@ -241,7 +245,7 @@ final class NetherNetInterface implements AdvancedNetworkInterface{
 				$this->handlePacket($sessionId, self::readRemaining($reader));
 				break;
 			case NetherNetIpc::T2M_SESSION_CLOSE:
-				$reason = \pocketmine\nethernet\session\DisconnectReason::tryFrom($reader->getUnsignedVarInt());
+				$reason = DisconnectReason::tryFrom($reader->getUnsignedVarInt());
 				$session = $this->sessions[$sessionId] ?? null;
 				unset($this->sessions[$sessionId]);
 				$session?->onClientDisconnect(self::disconnectReason($reason));
@@ -256,11 +260,11 @@ final class NetherNetInterface implements AdvancedNetworkInterface{
 		return true;
 	}
 
-	private static function disconnectReason(?\pocketmine\nethernet\session\DisconnectReason $reason) : string{
+	private static function disconnectReason(?DisconnectReason $reason) : string{
 		if($reason === null){
 			return "Unknown NetherNet disconnect reason";
 		}
-		if($reason === \pocketmine\nethernet\session\DisconnectReason::PEER_DISCONNECT){
+		if($reason === DisconnectReason::PEER_DISCONNECT){
 			return "Client disconnected";
 		}
 
@@ -325,7 +329,18 @@ final class NetherNetInterface implements AdvancedNetworkInterface{
 	}
 
 	public function setName(string $name) : void{
-		$this->toThread->write(NetherNetIpc::setServerData(ServerPongData::build($this->server, $name, $this->networkId)));
+		$info = $this->server->getQueryInformation();
+		$this->toThread->write(NetherNetIpc::setServerInfo(ServerInfoCodec::encode(new ServerInfo(
+			serverName: $name,
+			protocol: ProtocolInfo::CURRENT_PROTOCOL,
+			gameVersion: ProtocolInfo::MINECRAFT_VERSION_NETWORK,
+			levelName: $info->getWorld(),
+			gameType: GameType::tryFrom($this->server->getGamemode()->id()) ?? GameType::SURVIVAL,
+			playerCount: $info->getPlayerCount(),
+			maxPlayerCount: $info->getMaxPlayerCount(),
+			acceptsOnlineAuth: $this->server->getOnlineMode(),
+			acceptsSelfSignedAuth: !$this->server->getOnlineMode()
+		))));
 	}
 
 	public function setNetwork(Network $network) : void{

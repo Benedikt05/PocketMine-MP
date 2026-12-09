@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c307716f9055dbe91dbceec14475d744",
+    "content-hash": "2e7addc286b17981bc3f418b950d4ffd",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -71,12 +71,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/axolotl-pm/BedrockBlockUpgradeSchema.git",
-                "reference": "25b40fbb4866caab71d21793ddbe9636acc1fb05"
+                "reference": "360d143dace6bdbdcaf3893e4bed00e80bfb01f4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/axolotl-pm/BedrockBlockUpgradeSchema/zipball/25b40fbb4866caab71d21793ddbe9636acc1fb05",
-                "reference": "25b40fbb4866caab71d21793ddbe9636acc1fb05",
+                "url": "https://api.github.com/repos/axolotl-pm/BedrockBlockUpgradeSchema/zipball/360d143dace6bdbdcaf3893e4bed00e80bfb01f4",
+                "reference": "360d143dace6bdbdcaf3893e4bed00e80bfb01f4",
                 "shasum": ""
             },
             "default-branch": true,
@@ -90,7 +90,7 @@
                 "issues": "https://github.com/axolotl-pm/BedrockBlockUpgradeSchema/issues",
                 "source": "https://github.com/axolotl-pm/BedrockBlockUpgradeSchema/tree/master"
             },
-            "time": "2026-10-27T22:27:16+00:00"
+            "time": "2026-12-09T09:25:01+00:00"
         },
         {
             "name": "axolotl-pm/bedrock-data",
@@ -98,12 +98,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/axolotl-pm/BedrockData.git",
-                "reference": "aeb5f24894f1873dde6f7b4f39490ad85ce59094"
+                "reference": "f02aa5bd4d07417e04e51f51ab0f21a7b6785263"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/axolotl-pm/BedrockData/zipball/aeb5f24894f1873dde6f7b4f39490ad85ce59094",
-                "reference": "aeb5f24894f1873dde6f7b4f39490ad85ce59094",
+                "url": "https://api.github.com/repos/axolotl-pm/BedrockData/zipball/f02aa5bd4d07417e04e51f51ab0f21a7b6785263",
+                "reference": "f02aa5bd4d07417e04e51f51ab0f21a7b6785263",
                 "shasum": ""
             },
             "default-branch": true,
@@ -117,7 +117,7 @@
                 "issues": "https://github.com/axolotl-pm/BedrockData/issues",
                 "source": "https://github.com/axolotl-pm/BedrockData/tree/master"
             },
-            "time": "2026-10-27T22:46:26+00:00"
+            "time": "2026-12-09T09:46:29+00:00"
         },
         {
             "name": "axolotl-pm/bedrock-item-upgrade-schema",
@@ -125,12 +125,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/axolotl-pm/BedrockItemUpgradeSchema.git",
-                "reference": "1945fa451cfba4a0aa7b738da697f7e5687d7b45"
+                "reference": "51bb806a0feb0eae2b52a49d116b4719e19632db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/axolotl-pm/BedrockItemUpgradeSchema/zipball/1945fa451cfba4a0aa7b738da697f7e5687d7b45",
-                "reference": "1945fa451cfba4a0aa7b738da697f7e5687d7b45",
+                "url": "https://api.github.com/repos/axolotl-pm/BedrockItemUpgradeSchema/zipball/51bb806a0feb0eae2b52a49d116b4719e19632db",
+                "reference": "51bb806a0feb0eae2b52a49d116b4719e19632db",
                 "shasum": ""
             },
             "default-branch": true,
@@ -144,7 +144,7 @@
                 "issues": "https://github.com/axolotl-pm/BedrockItemUpgradeSchema/issues",
                 "source": "https://github.com/axolotl-pm/BedrockItemUpgradeSchema/tree/master"
             },
-            "time": "2026-10-27T22:38:27+00:00"
+            "time": "2026-12-09T09:40:57+00:00"
         },
         {
             "name": "axolotl-pm/nethernet",
@@ -152,12 +152,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/axolotl-pm/NetherNet.git",
-                "reference": "eff5049aca3a79f7679e36e46e6bb426a2a03f5d"
+                "reference": "6ca84f6c1d3f7207d1ecdb03992c41eb21f028d4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/axolotl-pm/NetherNet/zipball/eff5049aca3a79f7679e36e46e6bb426a2a03f5d",
-                "reference": "eff5049aca3a79f7679e36e46e6bb426a2a03f5d",
+                "url": "https://api.github.com/repos/axolotl-pm/NetherNet/zipball/6ca84f6c1d3f7207d1ecdb03992c41eb21f028d4",
+                "reference": "6ca84f6c1d3f7207d1ecdb03992c41eb21f028d4",
                 "shasum": ""
             },
             "require": {
@@ -173,7 +173,7 @@
                 "pocketmine/log": "^0.4.0"
             },
             "require-dev": {
-                "phpstan/phpstan": "2.3.5",
+                "phpstan/phpstan": "2.4.0",
                 "phpstan/phpstan-phpunit": "^2.0.0",
                 "phpstan/phpstan-strict-rules": "^2.0.0",
                 "phpunit/phpunit": "^10.5.24"
@@ -203,10 +203,10 @@
             ],
             "description": "A NetherNet (WebRTC) transport implementation written in PHP",
             "support": {
-                "source": "https://github.com/axolotl-pm/NetherNet/tree/master",
+                "source": "https://github.com/axolotl-pm/NetherNet/tree/0.4.0",
                 "issues": "https://github.com/axolotl-pm/NetherNet/issues"
             },
-            "time": "2026-11-09T11:54:52+00:00"
+            "time": "2026-12-09T09:15:28+00:00"
         },
         {
             "name": "brick/math",
@@ -346,16 +346,16 @@
         },
         {
             "name": "pocketmine/bedrock-protocol",
-            "version": "26.60.x-dev",
+            "version": "26.70.x-dev",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Benedikt05/BedrockProtocol.git",
-                "reference": "7d8a5713481159ea3a1c3bc3e37bc2743cb82431"
+                "reference": "6ec200d5817008a2923ce0aa181de3b50dc79615"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Benedikt05/BedrockProtocol/zipball/7d8a5713481159ea3a1c3bc3e37bc2743cb82431",
-                "reference": "7d8a5713481159ea3a1c3bc3e37bc2743cb82431",
+                "url": "https://api.github.com/repos/Benedikt05/BedrockProtocol/zipball/6ec200d5817008a2923ce0aa181de3b50dc79615",
+                "reference": "6ec200d5817008a2923ce0aa181de3b50dc79615",
                 "shasum": ""
             },
             "require": {
@@ -394,9 +394,9 @@
             ],
             "description": "An implementation of the Minecraft: Bedrock Edition protocol in PHP",
             "support": {
-                "source": "https://github.com/Benedikt05/BedrockProtocol/tree/26.60"
+                "source": "https://github.com/Benedikt05/BedrockProtocol/tree/26.70"
             },
-            "time": "2026-11-13T16:34:35+00:00"
+            "time": "2026-12-09T16:09:44+00:00"
         },
         {
             "name": "pocketmine/binaryutils",
@@ -1319,16 +1319,16 @@
         },
         {
             "name": "symfony/polyfill-mbstring",
-            "version": "v1.43.3",
+            "version": "v1.44.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/polyfill-mbstring.git",
-                "reference": "122889ed24dc000165bcbfd77ec412f15cbdfc6a"
+                "reference": "405fab322b57b5de45db8af1b1ef00d2190c8637"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/polyfill-mbstring/zipball/122889ed24dc000165bcbfd77ec412f15cbdfc6a",
-                "reference": "122889ed24dc000165bcbfd77ec412f15cbdfc6a",
+                "url": "https://api.github.com/repos/symfony/polyfill-mbstring/zipball/405fab322b57b5de45db8af1b1ef00d2190c8637",
+                "reference": "405fab322b57b5de45db8af1b1ef00d2190c8637",
                 "shasum": ""
             },
             "require": {
@@ -1380,7 +1380,7 @@
                 "shim"
             ],
             "support": {
-                "source": "https://github.com/symfony/polyfill-mbstring/tree/v1.43.3"
+                "source": "https://github.com/symfony/polyfill-mbstring/tree/v1.44.1"
             },
             "funding": [
                 {
@@ -1400,7 +1400,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-28T09:35:49+00:00"
+            "time": "2026-12-05T12:29:41+00:00"
         },
         {
             "name": "symfony/polyfill-php80",
@@ -1659,16 +1659,16 @@
         },
         {
             "name": "nikic/php-parser",
-            "version": "v5.9.0",
+            "version": "v5.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nikic/PHP-Parser.git",
-                "reference": "9e33da9553fe7786f0962b35f4e4ecf01be89def"
+                "reference": "95d3450d7b8421795182fb4e310aa3c949423fa7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nikic/PHP-Parser/zipball/9e33da9553fe7786f0962b35f4e4ecf01be89def",
-                "reference": "9e33da9553fe7786f0962b35f4e4ecf01be89def",
+                "url": "https://api.github.com/repos/nikic/PHP-Parser/zipball/95d3450d7b8421795182fb4e310aa3c949423fa7",
+                "reference": "95d3450d7b8421795182fb4e310aa3c949423fa7",
                 "shasum": ""
             },
             "require": {
@@ -1710,9 +1710,9 @@
             ],
             "support": {
                 "issues": "https://github.com/nikic/PHP-Parser/issues",
-                "source": "https://github.com/nikic/PHP-Parser/tree/v5.9.0"
+                "source": "https://github.com/nikic/PHP-Parser/tree/v5.10.0"
             },
-            "time": "2026-09-13T18:51:52+00:00"
+            "time": "2026-11-28T17:47:43+00:00"
         },
         {
             "name": "phar-io/manifest",

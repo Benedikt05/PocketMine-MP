@@ -33,6 +33,7 @@ use pocketmine\network\mcpe\protocol\ResourcePackDataInfoPacket;
 use pocketmine\network\mcpe\protocol\ResourcePacksInfoPacket;
 use pocketmine\network\mcpe\protocol\ResourcePackStackPacket;
 use pocketmine\network\mcpe\protocol\types\Experiments;
+use pocketmine\network\mcpe\protocol\types\resourcepacks\EditorPackType;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackInfoEntry;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackStackEntry;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
@@ -149,7 +150,7 @@ class ResourcePacksPacketHandler extends PacketHandler{
 					false,
 					ProtocolInfo::MINECRAFT_VERSION_NETWORK,
 					new Experiments([], false),
-					false
+					EditorPackType::NONE
 				));
 				$this->session->getLogger()->debug("Applying resource pack stack");
 				break;

@@ -34,16 +34,16 @@ final class NetherNetIpc{
 
 	public const M2T_SEND = 0;
 	public const M2T_CLOSE_SESSION = 1;
-	public const M2T_SET_SERVER_DATA = 2;
+	public const M2T_SET_SERVER_INFO = 2;
 	public const M2T_BLOCK_ADDRESS = 3;
 	public const M2T_UNBLOCK_ADDRESS = 4;
 
 	private function __construct(){}
 
-	public static function setServerData(string $pongData) : string{
+	public static function setServerInfo(string $encodedServerInfo) : string{
 		$out = new BinaryStream();
-		$out->putByte(self::M2T_SET_SERVER_DATA);
-		$out->put($pongData);
+		$out->putByte(self::M2T_SET_SERVER_INFO);
+		$out->put($encodedServerInfo);
 
 		return $out->getBuffer();
 	}
